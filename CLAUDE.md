@@ -33,6 +33,7 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 npm install
 npm start        # http://localhost:3000, DB at data/app.db (PORT, DB_FILE, UPLOAD_DIR env vars override)
 npm test
+npm run e2e      # browser tests in test/e2e/*.e2e.js: system Chrome headless (CHROME_PATH env var overrides), fresh server with temp DB per test
 npm run lint
 ```
 
