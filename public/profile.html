@@ -67,6 +67,10 @@
     #bio-text.empty { color: #8c959f; }
     .count { font-size: 0.85rem; color: #59636e; text-align: right; }
     .count.over { color: #b60205; }
+    .hint { margin: 0 0 4px; font-size: 0.9rem; }
+    .rules { margin: 0 0 12px; padding-left: 20px; font-size: 0.85rem; color: #59636e; }
+    .rules li.ok { color: #0e8a16; }
+    .rules li.ok::marker { content: "✓ "; }
     .msg { min-height: 1.4em; margin-top: 8px; font-size: 0.9rem; }
     .msg.ok { color: #0e8a16; }
     .msg.err { color: #b60205; }
@@ -130,11 +134,18 @@
 
     <section>
       <h2>비밀번호 변경</h2>
-      <form id="pw-form">
+      <p class="hint">새 비밀번호 규칙</p>
+      <ul class="rules" id="pw-rules" aria-live="polite">
+        <li data-rule="length">8자 이상</li>
+        <li data-rule="letter">영문 포함</li>
+        <li data-rule="digit">숫자 포함</li>
+        <li data-rule="different">현재 비밀번호와 다름</li>
+      </ul>
+      <form id="pw-form" novalidate>
         <input id="pw-current" type="password" placeholder="현재 비밀번호" autocomplete="current-password" required>
         <input id="pw-new" type="password" placeholder="새 비밀번호 (8자 이상, 영문+숫자)" autocomplete="new-password" required>
         <input id="pw-confirm" type="password" placeholder="새 비밀번호 확인" autocomplete="new-password" required>
-        <button type="submit">비밀번호 변경</button>
+        <button type="submit" id="pw-submit">비밀번호 변경</button>
       </form>
       <div class="msg" id="pw-msg"></div>
     </section>

@@ -184,9 +184,73 @@ $("bio-form").addEventListener("submit", async (e) => {
     setBioSaving(false);
   }
 });
-$("pw-form").addEventListener("submit", (e) => {
+// ---------- 비밀번호 변경 (#7) ----------
+// 서버(#6)와 같은 규칙. 최종 검사는 서버가 한다.
+const PW_RULES = {
+  length: (pw) => pw.length >= 8,
+  letter: (pw) => /[A-Za-z]/.test(pw),
+  digit: (pw) => /\d/.test(pw),
+  different: (pw, current) => pw.length > 0 && pw !== current,
+};
+
+/** 규칙 목록에 맞은 항목을 표시하고, 모두 맞으면 true. */
+function updatePwRules() {
+  const pw = $("pw-new").value;
+  const current = $("pw-current").value;
+  let allOk = true;
+  for (const li of $("pw-rules").children) {
+    const ok = PW_RULES[li.dataset.rule](pw, current);
+    li.classList.toggle("ok", ok);
+    allOk &&= ok;
+  }
+  return allOk;
+}
+
+function checkPwConfirm() {
+  const confirm = $("pw-confirm").value;
+  if (confirm && confirm !== $("pw-new").value) {
+    showMsg($("pw-msg"), "새 비밀번호가 일치하지 않습니다.", false);
+  } else {
+    clearMsg($("pw-msg"));
+  }
+}
+
+for (const id of ["pw-current", "pw-new"]) $(id).addEventListener("input", updatePwRules);
+$("pw-new").addEventListener("input", () => $("pw-confirm").value && checkPwConfirm());
+$("pw-confirm").addEventListener("input", checkPwConfirm);
+
+function setPwSaving(saving) {
+  for (const id of ["pw-current", "pw-new", "pw-confirm", "pw-submit"]) $(id).disabled = saving;
+  $("pw-submit").textContent = saving ? "변경 중…" : "비밀번호 변경";
+}
+
+$("pw-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  notReady("pw-msg", 7);
+  const msg = $("pw-msg");
+  const currentPassword = $("pw-current").value;
+  const newPassword = $("pw-new").value;
+
+  if (!currentPassword) return showMsg(msg, "현재 비밀번호를 입력하세요.", false);
+  if (!updatePwRules()) return showMsg(msg, "새 비밀번호가 규칙에 맞지 않습니다.", false);
+  if (newPassword !== $("pw-confirm").value) return showMsg(msg, "새 비밀번호가 일치하지 않습니다.", false);
+
+  setPwSaving(true);
+  try {
+    await requestJson("PUT", "/api/me/password", { currentPassword, newPassword });
+    $("pw-form").reset();
+    updatePwRules();
+    showMsg(msg, "비밀번호가 변경되었습니다. 다른 기기에서는 로그아웃되었습니다.", true);
+  } catch (err) {
+    // 현재 비밀번호가 틀린 401은 세션 만료와 다르다. 로그인 페이지로 보내지 않는다.
+    if (err.code !== "WRONG_PASSWORD" && handleAuthError(err)) return;
+    if (err.code === "WRONG_PASSWORD") {
+      $("pw-current").value = "";
+      updatePwRules();
+    }
+    showMsg(msg, err.message, false);
+  } finally {
+    setPwSaving(false);
+  }
 });
 $("logout").addEventListener("click", () => notReady("bio-msg", 8));
 

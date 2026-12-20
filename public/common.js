@@ -10,11 +10,12 @@ function clearMsg(el) {
   el.className = "msg";
 }
 
-/** API 오류. status로 401(로그인 필요) 등을 구분한다. */
+/** API 오류. status로 401(로그인 필요) 등을, code로 같은 상태 안의 경우를 구분한다. */
 class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -38,7 +39,7 @@ async function requestJson(method, url, body) {
     throw new ApiError("서버에 연결할 수 없습니다.", 0);
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.error || "요청에 실패했습니다.", res.status);
+  if (!res.ok) throw new ApiError(data.error || "요청에 실패했습니다.", res.status, data.code);
   return data;
 }
 
