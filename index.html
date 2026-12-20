@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Page</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: #f4f6f8;
+      color: #1f2328;
+    }
+    .card {
+      width: min(420px, 90vw);
+      padding: 32px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    p { margin: 0 0 24px; color: #59636e; }
+    .counter { font-size: 3rem; font-weight: 700; margin-bottom: 16px; }
+    .buttons { display: flex; gap: 8px; justify-content: center; margin-bottom: 24px; }
+    button {
+      padding: 8px 18px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #1d76db;
+      color: #fff;
+    }
+    button:hover { opacity: 0.85; }
+    button.secondary { background: #d0d7de; color: #1f2328; }
+    form { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 1rem;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+    }
+    #greeting { margin-top: 16px; min-height: 1.5em; font-weight: 600; color: #0e8a16; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Test Page</h1>
+    <p>간단한 동작 확인용 페이지입니다.</p>
+
+    <div class="counter" id="count">0</div>
+    <div class="buttons">
+      <button id="dec" class="secondary">−</button>
+      <button id="reset" class="secondary">초기화</button>
+      <button id="inc">+</button>
+    </div>
+
+    <form id="form">
+      <input id="name" type="text" placeholder="이름을 입력하세요" autocomplete="off">
+      <button type="submit">인사하기</button>
+    </form>
+    <div id="greeting"></div>
+  </main>
+
+  <script>
+    let count = 0;
+    const countEl = document.getElementById("count");
+    const render = () => (countEl.textContent = count);
+
+    document.getElementById("inc").addEventListener("click", () => { count++; render(); });
+    document.getElementById("dec").addEventListener("click", () => { count--; render(); });
+    document.getElementById("reset").addEventListener("click", () => { count = 0; render(); });
+
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      document.getElementById("greeting").textContent =
+        name ? `안녕하세요, ${name}님!` : "이름을 입력해 주세요.";
+    });
+  </script>
+</body>
+</html>
