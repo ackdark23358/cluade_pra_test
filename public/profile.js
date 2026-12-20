@@ -56,7 +56,75 @@ $("retry").addEventListener("click", loadProfile);
 // ---------- 기능별 영역: 각 이슈에서 API와 연결한다 ----------
 const notReady = (msgId, issue) => showMsg($(msgId), `아직 연결되지 않은 기능입니다 (#${issue}).`, false);
 
-$("avatar-input").addEventListener("change", () => notReady("avatar-msg", 4));
+// ---------- 프로필 이미지 변경 (#4) ----------
+// 서버(#3)와 같은 규칙으로 먼저 검사한다. 최종 검사는 서버가 파일 내용으로 한다.
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+
+let pendingAvatar = null; // { file, previewUrl }
+
+function setAvatarPending(file) {
+  if (pendingAvatar) URL.revokeObjectURL(pendingAvatar.previewUrl);
+  pendingAvatar = file ? { file, previewUrl: URL.createObjectURL(file) } : null;
+  $("avatar-save").disabled = !file;
+  $("avatar-cancel").disabled = !file;
+  if (file) {
+    $("avatar").src = pendingAvatar.previewUrl;
+  } else {
+    $("avatar-input").value = "";
+    if (user) $("avatar").src = user.avatarUrl || DEFAULT_AVATAR;
+  }
+}
+
+function setAvatarUploading(uploading) {
+  $("avatar-input").disabled = uploading;
+  $("avatar-save").disabled = uploading || !pendingAvatar;
+  $("avatar-cancel").disabled = uploading || !pendingAvatar;
+  $("avatar-save").textContent = uploading ? "업로드 중…" : "저장";
+}
+
+$("avatar-input").addEventListener("change", () => {
+  const msg = $("avatar-msg");
+  const file = $("avatar-input").files[0];
+  if (!file) return setAvatarPending(null);
+  if (!AVATAR_TYPES.includes(file.type)) {
+    setAvatarPending(null);
+    return showMsg(msg, "PNG, JPG, WEBP 파일만 올릴 수 있습니다.", false);
+  }
+  if (file.size > AVATAR_MAX_BYTES) {
+    setAvatarPending(null);
+    return showMsg(msg, "5MB 이하의 이미지만 올릴 수 있습니다.", false);
+  }
+  setAvatarPending(file);
+  showMsg(msg, "미리보기입니다. 저장을 눌러 적용하세요.", true);
+});
+
+$("avatar-save").addEventListener("click", async () => {
+  if (!pendingAvatar) return;
+  const msg = $("avatar-msg");
+  const form = new FormData();
+  form.append("avatar", pendingAvatar.file);
+
+  setAvatarUploading(true);
+  showMsg(msg, "업로드 중입니다…", true);
+  try {
+    ({ user } = await requestJson("POST", "/api/me/avatar", form));
+    setAvatarPending(null);
+    renderProfile();
+    showMsg(msg, "프로필 이미지가 변경되었습니다.", true);
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    showMsg(msg, err.message, false);
+  } finally {
+    setAvatarUploading(false);
+  }
+});
+
+$("avatar-cancel").addEventListener("click", () => {
+  setAvatarPending(null);
+  clearMsg($("avatar-msg"));
+});
+
 $("bio-edit").addEventListener("click", () => notReady("bio-msg", 5));
 $("pw-form").addEventListener("submit", (e) => {
   e.preventDefault();
