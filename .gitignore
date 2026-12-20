@@ -1,0 +1,13 @@
+# 개인 Claude Code 설정 (로컬 전용)
+.claude/settings.local.json
+
+# 환경 변수 / 비밀 정보
+.env
+.env.*
+*.pem
+*.key
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/
