@@ -53,14 +53,68 @@ async function loadProfile() {
 
 $("retry").addEventListener("click", loadProfile);
 
-// ---------- 프로필 이미지 변경 (#4) ----------
-// 서버(#3)와 같은 규칙으로 먼저 검사한다. 최종 검사는 서버가 파일 내용으로 한다.
+// ---------- 프로필 이미지 변경 (#4, #22) ----------
+// 고른 원본을 브라우저에서 가운데 정사각형으로 잘라 줄인 뒤 올린다.
+// 최종 검사(형식, 5MB)는 서버(#3)가 파일 내용으로 한다.
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const AVATAR_SOURCE_MAX_BYTES = 20 * 1024 * 1024; // 원본 제한. 줄인 결과는 서버 제한 5MB보다 훨씬 작다
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024; // 서버 제한
+const AVATAR_SIZE = 512;
+const AVATAR_QUALITY = 0.9;
 
 let pendingAvatar = null; // { file, previewUrl }
+let avatarPickId = 0; // 처리 중에 다른 파일을 고르면 앞의 결과는 버린다
 
-function setAvatarPending(file) {
+/** 파일을 그릴 수 있는 이미지로 읽는다. 읽지 못하면 오류를 던진다. */
+async function decodeImage(file) {
+  if (typeof createImageBitmap === "function") return createImageBitmap(file);
+  // createImageBitmap이 없는 브라우저용
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+/**
+ * 가운데 기준 정사각형으로 잘라 AVATAR_SIZE 이하로 줄인다 (작은 이미지는 키우지 않는다).
+ * WEBP로 만들고, 브라우저가 WEBP를 못 만들면 PNG로 만든다.
+ * @returns {Promise<File>}
+ */
+async function resizeAvatar(file) {
+  const image = await decodeImage(file);
+  const width = image.width;
+  const height = image.height;
+  if (!width || !height) throw new Error("empty image");
+  const side = Math.min(width, height);
+  const size = Math.min(side, AVATAR_SIZE);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
+  if (image.close) image.close();
+
+  let blob = await canvasToBlob(canvas, "image/webp", AVATAR_QUALITY);
+  // WEBP를 지원하지 않는 브라우저는 PNG를 돌려주거나 null을 돌려준다.
+  if (!blob || blob.type !== "image/webp") blob = await canvasToBlob(canvas, "image/png");
+  if (!blob) throw new Error("encode failed");
+  const ext = blob.type === "image/webp" ? "webp" : "png";
+  return new File([blob], `avatar.${ext}`, { type: blob.type });
+}
+
+/** 미리보기할 (줄인) 이미지를 정한다. null이면 지운다. keepInput이면 고른 파일 이름은 남긴다. */
+function setAvatarPending(file, { keepInput = false } = {}) {
   if (pendingAvatar) URL.revokeObjectURL(pendingAvatar.previewUrl);
   pendingAvatar = file ? { file, previewUrl: URL.createObjectURL(file) } : null;
   $("avatar-save").disabled = !file;
@@ -68,7 +122,7 @@ function setAvatarPending(file) {
   if (file) {
     $("avatar").src = pendingAvatar.previewUrl;
   } else {
-    $("avatar-input").value = "";
+    if (!keepInput) $("avatar-input").value = "";
     if (user) $("avatar").src = user.avatarUrl || DEFAULT_AVATAR;
   }
 }
@@ -80,19 +134,38 @@ function setAvatarUploading(uploading) {
   $("avatar-save").textContent = uploading ? "업로드 중…" : "저장";
 }
 
-$("avatar-input").addEventListener("change", () => {
+$("avatar-input").addEventListener("change", async () => {
   const msg = $("avatar-msg");
-  const file = $("avatar-input").files[0];
+  const input = $("avatar-input");
+  const file = input.files[0];
+  const pickId = ++avatarPickId;
   if (!file) return setAvatarPending(null);
   if (!AVATAR_TYPES.includes(file.type)) {
     setAvatarPending(null);
     return showMsg(msg, "PNG, JPG, WEBP 파일만 올릴 수 있습니다.", false);
   }
-  if (file.size > AVATAR_MAX_BYTES) {
+  if (file.size > AVATAR_SOURCE_MAX_BYTES) {
+    setAvatarPending(null);
+    return showMsg(msg, "20MB 이하의 이미지만 고를 수 있습니다.", false);
+  }
+
+  // 줄이는 동안에는 저장할 수 없게 앞의 미리보기를 지운다.
+  setAvatarPending(null, { keepInput: true });
+  showMsg(msg, "이미지를 줄이는 중입니다…", true);
+  let resized;
+  try {
+    resized = await resizeAvatar(file);
+  } catch {
+    if (pickId !== avatarPickId) return; // 그 사이 다른 파일을 골랐다
+    setAvatarPending(null);
+    return showMsg(msg, "이미지를 읽을 수 없습니다. 다른 파일을 골라 주세요.", false);
+  }
+  if (pickId !== avatarPickId) return;
+  if (resized.size > AVATAR_MAX_BYTES) {
     setAvatarPending(null);
     return showMsg(msg, "5MB 이하의 이미지만 올릴 수 있습니다.", false);
   }
-  setAvatarPending(file);
+  setAvatarPending(resized);
   showMsg(msg, "미리보기입니다. 저장을 눌러 적용하세요.", true);
 });
 
