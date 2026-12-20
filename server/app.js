@@ -5,6 +5,7 @@ const { createSessionStore } = require("./sessions");
 const { authRouter, requireAuth } = require("./auth");
 const { profileRouter } = require("./profile");
 const { avatarRouter, serveUploads } = require("./avatar");
+const { passwordRouter } = require("./password");
 
 const DEFAULT_UPLOAD_DIR = path.join(__dirname, "..", "uploads");
 
@@ -24,7 +25,8 @@ function createApp({ db, bcryptRounds = 12, rateLimitMax = 10, uploadDir = DEFAU
   app.use("/api", authRouter({ db, sessions, bcryptRounds, rateLimitMax }));
   app.use("/api", profileRouter({ db, auth }));
   app.use("/api", avatarRouter({ db, auth, uploadDir }));
-  // 이후 이슈(#6, #8)의 API도 여기서 auth 미들웨어를 붙여 등록한다.
+  app.use("/api", passwordRouter({ db, auth, sessions, bcryptRounds, rateLimitMax }));
+  // 이후 이슈(#8)의 API도 여기서 auth 미들웨어를 붙여 등록한다.
 
   app.use("/api", (req, res) => res.status(404).json({ error: "없는 API입니다." }));
   app.use("/uploads", serveUploads(uploadDir));

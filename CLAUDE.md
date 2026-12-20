@@ -18,6 +18,7 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 - `server/auth.js` - `/api/signup`, `/api/login`, `requireAuth`, `publicUser` (never return `password_hash`)
 - `server/profile.js` - `GET /api/me`, `PATCH /api/me` (bio only)
 - `server/avatar.js` - `POST /api/me/avatar` (multer in memory, type checked by magic bytes, 5MB) and `/uploads/` static serving
+- `server/password.js` - `PUT /api/me/password`; wrong current password is 401 with `code: "WRONG_PASSWORD"` (a 401 without `code` means the session ended)
 - `server/sessions.js` - session store: `create`, `getUserId`, `destroy` (logout, #8), `destroyOthers` (password change, #6)
 - `server/db.js` - schema (`users`, `sessions`)
 - `uploads/` - uploaded avatars on local disk (git-ignored; `UPLOAD_DIR` env var overrides)
