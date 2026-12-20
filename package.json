@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
+    "e2e": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/e2e/**/*.e2e.js\"",
     "lint": "eslint ."
   },
   "repository": {
@@ -28,6 +29,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "puppeteer-core": "^26.3.0",
     "supertest": "^7.3.2"
   },
   "private": true,
