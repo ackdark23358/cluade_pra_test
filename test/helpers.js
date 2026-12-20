@@ -1,13 +1,17 @@
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const request = require("supertest");
 const { openDb } = require("../server/db");
 const { createApp } = require("../server/app");
 
 const VALID = { email: "user@example.com", password: "abcd1234", name: "테스터" };
 
-/** 메모리 DB로 앱을 만든다. */
+/** 메모리 DB와 임시 업로드 폴더로 앱을 만든다. */
 function setupApp(options = {}) {
   const db = openDb(":memory:");
-  return { db, ...createApp({ db, bcryptRounds: 4, rateLimitMax: 100, ...options }) };
+  const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), "pra-uploads-"));
+  return { db, uploadDir, ...createApp({ db, uploadDir, bcryptRounds: 4, rateLimitMax: 100, ...options }) };
 }
 
 const sidFrom = (res) => {

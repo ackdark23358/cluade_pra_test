@@ -17,8 +17,10 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 - `server/app.js` - `createApp({ db, bcryptRounds, rateLimitMax })`; register new authenticated APIs here with the `requireAuth` middleware it builds
 - `server/auth.js` - `/api/signup`, `/api/login`, `requireAuth`, `publicUser` (never return `password_hash`)
 - `server/profile.js` - `GET /api/me`, `PATCH /api/me` (bio only)
+- `server/avatar.js` - `POST /api/me/avatar` (multer in memory, type checked by magic bytes, 5MB) and `/uploads/` static serving
 - `server/sessions.js` - session store: `create`, `getUserId`, `destroy` (logout, #8), `destroyOthers` (password change, #6)
 - `server/db.js` - schema (`users`, `sessions`)
+- `uploads/` - uploaded avatars on local disk (git-ignored; `UPLOAD_DIR` env var overrides)
 - `public/` - the only folder served as static files: `index.html` (counter test page), `login.html`, `signup.html`, `profile.html` + `profile.js` (loads `GET /api/me`, redirects to the login page on 401)
 - `public/common.js` - browser globals shared by the pages: `requestJson(method, url, body)`, `postJson`, `ApiError` (has `status`), `showMsg`, `clearMsg`. Put user text on the page with `textContent`, never `innerHTML`
 - `test/` - API tests; `test/helpers.js` has `setupApp()` (in-memory DB) and `signup()`
@@ -28,7 +30,7 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 
 ```
 npm install
-npm start        # http://localhost:3000, DB at data/app.db (PORT, DB_FILE env vars override)
+npm start        # http://localhost:3000, DB at data/app.db (PORT, DB_FILE, UPLOAD_DIR env vars override)
 npm test
 npm run lint
 ```

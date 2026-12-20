@@ -3,21 +3,19 @@ const assert = require("node:assert/strict");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const request = require("supertest");
-const { openDb } = require("../server/db");
-const { createApp } = require("../server/app");
+const { setupApp } = require("./helpers");
 
 const VALID = { email: "User@Example.com", password: "abcd1234", name: "테스터" };
 
 function setup(options = {}) {
-  const db = openDb(":memory:");
-  const created = createApp({ db, bcryptRounds: 4, rateLimitMax: 100, ...options });
+  const created = setupApp(options);
 
   // 인증 미들웨어 확인용으로, 보호된 API가 하나 있는 앱
   const protectedApp = express();
   protectedApp.use(cookieParser());
   protectedApp.get("/protected", created.requireAuth, (req, res) => res.json({ userId: req.userId }));
 
-  return { db, ...created, protectedApp };
+  return { ...created, protectedApp };
 }
 
 const sidFrom = (res) => {
