@@ -3,6 +3,7 @@ const express = require("express");
 const cookieParser = require("cookie-parser");
 const { createSessionStore } = require("./sessions");
 const { authRouter, requireAuth } = require("./auth");
+const { profileRouter } = require("./profile");
 
 /**
  * Express 앱을 만든다. 테스트에서는 메모리 DB와 낮은 bcrypt 비용을 넘긴다.
@@ -18,7 +19,8 @@ function createApp({ db, bcryptRounds = 12, rateLimitMax = 10 }) {
   app.use(cookieParser());
 
   app.use("/api", authRouter({ db, sessions, bcryptRounds, rateLimitMax }));
-  // 이후 이슈(#2, #3, #6, #8)의 API는 여기서 auth 미들웨어를 붙여 등록한다.
+  app.use("/api", profileRouter({ db, auth }));
+  // 이후 이슈(#3, #6, #8)의 API도 여기서 auth 미들웨어를 붙여 등록한다.
 
   app.use("/api", (req, res) => res.status(404).json({ error: "없는 API입니다." }));
   app.use(express.static(path.join(__dirname, "..", "public")));
