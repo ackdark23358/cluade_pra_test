@@ -11,3 +11,7 @@
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Node / 로컬 DB
+node_modules/
+data/

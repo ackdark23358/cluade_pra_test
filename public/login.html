@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인</title>
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+  <main class="card">
+    <h1>로그인</h1>
+    <p>이메일과 비밀번호로 로그인하세요.</p>
+    <form id="login-form" novalidate>
+      <label for="email">이메일</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="password">비밀번호</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">로그인</button>
+    </form>
+    <div class="msg" id="msg" role="alert"></div>
+    <p class="links">계정이 없나요? <a href="signup.html">회원가입</a></p>
+  </main>
+
+  <script src="auth.js"></script>
+  <script>
+    const form = document.getElementById("login-form");
+    const msg = document.getElementById("msg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = form.email.value.trim();
+      const password = form.password.value;
+      if (!email || !password) return showMsg(msg, "이메일과 비밀번호를 입력하세요.", false);
+
+      const button = form.querySelector("button");
+      button.disabled = true;
+      try {
+        await postJson("/api/login", { email, password });
+        location.href = "profile.html";
+      } catch (err) {
+        form.password.value = "";
+        showMsg(msg, err.message, false);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
