@@ -36,6 +36,13 @@ npm test
 npm run lint
 ```
 
+## Resolving issues in parallel
+
+- `bash scripts/run-parallel.sh 19 20 21` runs `scripts/resolve-issue.sh` for each issue at once. Each gets a worktree `../cluade_pra_test-issue-<n>` on branch `issue-<n>` from `origin/main`, where `claude -p "/resolve-issue <n>"` (`.claude/commands/resolve-issue.md`) works without asking and stops at an open PR (no merge)
+- `bash scripts/progress.sh` prints a TODO list from each worktree's `.progress.md`, the logs in `.parallel/logs/` and the PR state, and saves it to `.parallel/TODO.md`
+- Issues run in parallel should list disjoint files under "수정할 파일" so their PRs do not conflict
+- After merging, remove a worktree with `git worktree remove ../cluade_pra_test-issue-<n>`
+
 ## GitHub labels
 
 The repo uses prefixed labels for issues and PRs, alongside GitHub's defaults:
