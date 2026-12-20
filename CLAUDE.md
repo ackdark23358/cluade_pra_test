@@ -23,7 +23,7 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 - `server/db.js` - schema (`users`, `sessions`)
 - `uploads/` - uploaded avatars on local disk (git-ignored; `UPLOAD_DIR` env var overrides)
 - `public/` - the only folder served as static files: `index.html` (counter test page), `login.html`, `signup.html`, `profile.html` + `profile.js` (loads `GET /api/me`, redirects to the login page on 401)
-- `public/common.js` - browser globals shared by the pages: `requestJson(method, url, body)`, `postJson`, `ApiError` (has `status`), `showMsg`, `clearMsg`. Put user text on the page with `textContent`, never `innerHTML`
+- `public/common.js` - browser globals shared by the pages: `requestJson(method, url, body)`, `postJson`, `ApiError` (has `status` and the server's `code`), `showMsg`, `clearMsg`. Put user text on the page with `textContent`, never `innerHTML`
 - `test/` - API tests; `test/helpers.js` has `setupApp()` (in-memory DB) and `signup()`
 - `docs/api.md` - API documentation; update it when an API changes
 
