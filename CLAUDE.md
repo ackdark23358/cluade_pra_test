@@ -19,7 +19,8 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 - `server/profile.js` - `GET /api/me`, `PATCH /api/me` (bio only)
 - `server/sessions.js` - session store: `create`, `getUserId`, `destroy` (logout, #8), `destroyOthers` (password change, #6)
 - `server/db.js` - schema (`users`, `sessions`)
-- `public/` - the only folder served as static files: `index.html` (counter test page), `profile.html` (still a `localStorage` demo until #1), `login.html`, `signup.html`
+- `public/` - the only folder served as static files: `index.html` (counter test page), `login.html`, `signup.html`, `profile.html` + `profile.js` (loads `GET /api/me`, redirects to the login page on 401)
+- `public/common.js` - browser globals shared by the pages: `requestJson(method, url, body)`, `postJson`, `ApiError` (has `status`), `showMsg`, `clearMsg`. Put user text on the page with `textContent`, never `innerHTML`
 - `test/` - API tests; `test/helpers.js` has `setupApp()` (in-memory DB) and `signup()`
 - `docs/api.md` - API documentation; update it when an API changes
 
