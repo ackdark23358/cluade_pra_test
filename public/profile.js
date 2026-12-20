@@ -53,9 +53,6 @@ async function loadProfile() {
 
 $("retry").addEventListener("click", loadProfile);
 
-// ---------- 기능별 영역: 각 이슈에서 API와 연결한다 ----------
-const notReady = (msgId, issue) => showMsg($(msgId), `아직 연결되지 않은 기능입니다 (#${issue}).`, false);
-
 // ---------- 프로필 이미지 변경 (#4) ----------
 // 서버(#3)와 같은 규칙으로 먼저 검사한다. 최종 검사는 서버가 파일 내용으로 한다.
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -252,6 +249,27 @@ $("pw-form").addEventListener("submit", async (e) => {
     setPwSaving(false);
   }
 });
-$("logout").addEventListener("click", () => notReady("bio-msg", 8));
+// ---------- 로그아웃 (#8) ----------
+$("logout").addEventListener("click", async () => {
+  const button = $("logout");
+  button.disabled = true;
+  try {
+    await requestJson("POST", "/api/logout");
+  } catch (err) {
+    button.disabled = false;
+    return showMsg($("logout-msg"), `로그아웃하지 못했습니다. ${err.message}`, false);
+  }
+  // 예전 데모가 남긴 브라우저 저장소 값도 지운다. 세션 쿠키는 서버가 지운다.
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("demo.")) localStorage.removeItem(key);
+  }
+  // replace: 뒤로 가기 기록에 프로필 페이지를 남기지 않는다.
+  location.replace("login.html");
+});
+
+// 뒤로 가기로 메모리에 저장된 페이지(bfcache)가 다시 보이면, 로그인 상태를 다시 확인한다.
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) loadProfile();
+});
 
 loadProfile();

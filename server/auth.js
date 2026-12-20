@@ -110,6 +110,13 @@ function authRouter({ db, sessions, bcryptRounds, rateLimitMax }) {
     res.json({ user: publicUser(user) });
   });
 
+  // 세션이 이미 끝났어도 쿠키를 지우고 성공으로 응답한다. 여러 번 불러도 결과가 같다.
+  router.post("/logout", (req, res) => {
+    sessions.destroy(req.cookies?.[SESSION_COOKIE]);
+    res.clearCookie(SESSION_COOKIE, { ...sessionCookieOptions(), maxAge: undefined });
+    res.status(204).end();
+  });
+
   return router;
 }
 
