@@ -33,7 +33,7 @@ mkdir -p "$(dirname "$OUT")"
         else
             run="시작 안 함"
         fi
-        pr=$(gh pr list --head "issue-$n" --state all --json url,state -q '.[0] | "\(.url) (\(.state))"' 2>/dev/null)
+        pr=$(gh pr list --head "issue-$n" --state all --json url,state -q '.[0] // empty | "\(.url) (\(.state))"' 2>/dev/null)
         status=$(grep -m1 "^상태:" "$progress" 2>/dev/null | sed 's/^상태: *//')
         echo "## #$n $title"
         echo "- 프로세스: $run"
