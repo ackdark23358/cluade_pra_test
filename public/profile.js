@@ -125,7 +125,65 @@ $("avatar-cancel").addEventListener("click", () => {
   clearMsg($("avatar-msg"));
 });
 
-$("bio-edit").addEventListener("click", () => notReady("bio-msg", 5));
+// ---------- 소개 변경 (#5) ----------
+const BIO_MAX = 200; // 서버(#2)와 같은 제한
+
+function updateBioRemaining() {
+  const remaining = BIO_MAX - $("bio-input").value.length;
+  $("bio-remaining").textContent = remaining;
+  $("bio-remaining").parentElement.classList.toggle("over", remaining < 0);
+}
+
+function setBioEditing(editing) {
+  $("bio-form").hidden = !editing;
+  $("bio-text").hidden = editing;
+  $("bio-edit").hidden = editing;
+  if (editing) {
+    $("bio-input").value = user.bio;
+    updateBioRemaining();
+    $("bio-input").focus();
+  }
+}
+
+function setBioSaving(saving) {
+  $("bio-input").disabled = saving;
+  $("bio-save").disabled = saving;
+  $("bio-cancel").disabled = saving;
+  $("bio-save").textContent = saving ? "저장 중…" : "저장";
+}
+
+$("bio-edit").addEventListener("click", () => {
+  clearMsg($("bio-msg"));
+  setBioEditing(true);
+});
+
+$("bio-cancel").addEventListener("click", () => {
+  clearMsg($("bio-msg"));
+  setBioEditing(false);
+});
+
+$("bio-input").addEventListener("input", updateBioRemaining);
+
+$("bio-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("bio-msg");
+  const bio = $("bio-input").value.trim();
+  if (bio.length > BIO_MAX) return showMsg(msg, `소개는 ${BIO_MAX}자 이하로 입력하세요.`, false);
+
+  setBioSaving(true);
+  try {
+    ({ user } = await requestJson("PATCH", "/api/me", { bio }));
+    setBioEditing(false);
+    renderProfile();
+    showMsg(msg, "소개가 변경되었습니다.", true);
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    // 입력한 내용은 그대로 두고 다시 저장할 수 있게 한다.
+    showMsg(msg, err.message, false);
+  } finally {
+    setBioSaving(false);
+  }
+});
 $("pw-form").addEventListener("submit", (e) => {
   e.preventDefault();
   notReady("pw-msg", 7);

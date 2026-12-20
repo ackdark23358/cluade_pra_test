@@ -66,6 +66,7 @@
     #bio-text { white-space: pre-wrap; color: #1f2328; }
     #bio-text.empty { color: #8c959f; }
     .count { font-size: 0.85rem; color: #59636e; text-align: right; }
+    .count.over { color: #b60205; }
     .msg { min-height: 1.4em; margin-top: 8px; font-size: 0.9rem; }
     .msg.ok { color: #0e8a16; }
     .msg.err { color: #b60205; }
@@ -118,9 +119,9 @@
       <button id="bio-edit" class="secondary">수정</button>
       <form id="bio-form" hidden>
         <textarea id="bio-input" maxlength="200" placeholder="자신을 소개해 주세요"></textarea>
-        <div class="count"><span id="bio-count">0</span> / 200</div>
+        <div class="count" aria-live="polite">남은 글자 <span id="bio-remaining">200</span>자</div>
         <div class="row">
-          <button type="submit">저장</button>
+          <button type="submit" id="bio-save">저장</button>
           <button type="button" id="bio-cancel" class="secondary">취소</button>
         </div>
       </form>
