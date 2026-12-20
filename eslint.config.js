@@ -1,8 +1,11 @@
 const js = require("@eslint/js");
 const globals = require("globals");
 
+// public/common.js가 다른 <script>에 내주는 전역
+const COMMON_GLOBALS = ["showMsg", "clearMsg", "ApiError", "requestJson", "postJson"];
+
 module.exports = [
-  { ignores: ["node_modules/", "data/"] },
+  { ignores: ["node_modules/", "data/", "uploads/"] },
   js.configs.recommended,
   {
     files: ["server/**/*.js", "test/**/*.js", "eslint.config.js"],
@@ -11,7 +14,14 @@ module.exports = [
   {
     files: ["public/**/*.js"],
     languageOptions: { sourceType: "script", globals: globals.browser },
-    // 다른 페이지의 <script>에서 쓰는 전역 함수
-    rules: { "no-unused-vars": ["error", { varsIgnorePattern: "^(showMsg|clearMsg|postJson)$" }] },
+  },
+  {
+    files: ["public/common.js"],
+    rules: { "no-unused-vars": ["error", { varsIgnorePattern: `^(${COMMON_GLOBALS.join("|")})$` }] },
+  },
+  {
+    files: ["public/**/*.js"],
+    ignores: ["public/common.js"],
+    languageOptions: { globals: Object.fromEntries(COMMON_GLOBALS.map((name) => [name, "readonly"])) },
   },
 ];

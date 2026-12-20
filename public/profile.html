@@ -69,6 +69,8 @@
     .msg { min-height: 1.4em; margin-top: 8px; font-size: 0.9rem; }
     .msg.ok { color: #0e8a16; }
     .msg.err { color: #b60205; }
+    .status { text-align: center; padding: 24px 0; }
+    .email { margin: 0 0 10px; font-size: 0.9rem; }
     .back { display: inline-block; margin-top: 8px; color: #1d76db; text-decoration: none; }
     @media (max-width: 420px) {
       .card { padding: 24px 20px; }
@@ -77,24 +79,25 @@
   </style>
 </head>
 <body>
-  <!-- 로그인 화면 -->
-  <main class="card" id="login-view" hidden>
-    <h1>로그인</h1>
-    <p>데모 계정입니다. 기본 비밀번호는 <code>password123</code>이며, 변경했다면 새 비밀번호로 로그인하세요.</p>
-    <form id="login-form">
-      <input id="login-pw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
-      <button type="submit">로그인</button>
-    </form>
-    <div class="msg" id="login-msg"></div>
-    <a class="back" href="index.html">← 테스트 페이지로</a>
+  <!-- 불러오는 중 -->
+  <main class="card" id="loading-view">
+    <p class="status" role="status">프로필을 불러오는 중입니다…</p>
   </main>
 
-  <!-- 프로필 화면 -->
+  <!-- 불러오지 못함 -->
+  <main class="card" id="error-view" hidden>
+    <h1>프로필을 불러오지 못했습니다</h1>
+    <p id="error-text"></p>
+    <button id="retry">다시 시도</button>
+  </main>
+
+  <!-- 프로필 -->
   <main class="card" id="profile-view" hidden>
     <header class="profile-head">
       <img id="avatar" alt="프로필 이미지">
       <div>
         <h1 id="name"></h1>
+        <p class="email" id="email"></p>
         <button id="logout" class="danger">로그아웃</button>
       </div>
     </header>
@@ -138,247 +141,7 @@
     <a class="back" href="index.html">← 테스트 페이지로</a>
   </main>
 
-  <script>
-    // 백엔드가 없는 데모: 모든 데이터를 브라우저 localStorage에 저장합니다.
-    // 실제 서비스에서는 비밀번호 검증과 저장을 반드시 서버에서 해야 합니다.
-    const KEYS = { profile: "demo.profile", pw: "demo.passwordHash", session: "demo.session" };
-    const DEFAULT_PW = "password123";
-    const BIO_MAX = 200;
-    const MAX_FILE_SIZE = 5 * 1024 * 1024;
-    const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-    const AVATAR_SIZE = 256;
-    const PW_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
-    const DEFAULT_AVATAR = "data:image/svg+xml," + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
-      '<rect width="96" height="96" fill="#d0d7de"/>' +
-      '<circle cx="48" cy="38" r="18" fill="#fff"/>' +
-      '<path d="M14 96c4-22 18-32 34-32s30 10 34 32z" fill="#fff"/></svg>'
-    );
-
-    const $ = (id) => document.getElementById(id);
-
-    function showMsg(el, text, ok) {
-      el.textContent = text;
-      el.className = "msg " + (ok ? "ok" : "err");
-    }
-    function clearMsg(el) {
-      el.textContent = "";
-      el.className = "msg";
-    }
-
-    async function hash(text) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    // ---------- 프로필 데이터 ----------
-    function loadProfile() {
-      try {
-        return JSON.parse(localStorage.getItem(KEYS.profile)) || {};
-      } catch {
-        return {};
-      }
-    }
-    let profile = { name: "테스트 사용자", bio: "", avatar: "", ...loadProfile() };
-
-    function saveProfile() {
-      localStorage.setItem(KEYS.profile, JSON.stringify(profile));
-    }
-
-    // ---------- 화면 전환 ----------
-    const isLoggedIn = () => localStorage.getItem(KEYS.session) === "1";
-
-    function render() {
-      const loggedIn = isLoggedIn();
-      $("login-view").hidden = loggedIn;
-      $("profile-view").hidden = !loggedIn;
-      if (loggedIn) renderProfile();
-    }
-
-    function renderProfile() {
-      $("name").textContent = profile.name;
-      $("avatar").src = profile.avatar || DEFAULT_AVATAR;
-      $("bio-text").textContent = profile.bio || "아직 소개가 없습니다.";
-      $("bio-text").classList.toggle("empty", !profile.bio);
-    }
-
-    // ---------- 로그인 ----------
-    $("login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = $("login-pw");
-      if ((await hash(input.value)) === localStorage.getItem(KEYS.pw)) {
-        localStorage.setItem(KEYS.session, "1");
-        input.value = "";
-        clearMsg($("login-msg"));
-        render();
-      } else {
-        showMsg($("login-msg"), "비밀번호가 올바르지 않습니다.", false);
-      }
-    });
-
-    // ---------- 프로필 이미지 변경 ----------
-    let pendingAvatar = null;
-
-    function setAvatarPending(dataUrl) {
-      pendingAvatar = dataUrl;
-      $("avatar-save").disabled = !dataUrl;
-      $("avatar-cancel").disabled = !dataUrl;
-      if (!dataUrl) $("avatar-input").value = "";
-    }
-
-    // 가운데를 정사각형으로 잘라 작게 줄여서 localStorage 용량을 아낍니다.
-    function resizeImage(file, size) {
-      return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          const side = Math.min(img.width, img.height);
-          const canvas = document.createElement("canvas");
-          canvas.width = canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#fff";
-          ctx.fillRect(0, 0, size, size);
-          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-          URL.revokeObjectURL(url);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error("load failed"));
-        };
-        img.src = url;
-      });
-    }
-
-    $("avatar-input").addEventListener("change", async () => {
-      const msg = $("avatar-msg");
-      const file = $("avatar-input").files[0];
-      if (!file) return;
-      if (!IMAGE_TYPES.includes(file.type)) {
-        setAvatarPending(null);
-        return showMsg(msg, "PNG, JPG, WEBP 파일만 올릴 수 있습니다.", false);
-      }
-      if (file.size > MAX_FILE_SIZE) {
-        setAvatarPending(null);
-        return showMsg(msg, "5MB 이하의 이미지만 올릴 수 있습니다.", false);
-      }
-      try {
-        const dataUrl = await resizeImage(file, AVATAR_SIZE);
-        setAvatarPending(dataUrl);
-        $("avatar").src = dataUrl;
-        showMsg(msg, "미리보기입니다. 저장을 눌러 적용하세요.", true);
-      } catch {
-        setAvatarPending(null);
-        showMsg(msg, "이미지를 읽을 수 없습니다.", false);
-      }
-    });
-
-    $("avatar-save").addEventListener("click", () => {
-      const previous = profile.avatar;
-      profile.avatar = pendingAvatar;
-      try {
-        saveProfile();
-        setAvatarPending(null);
-        renderProfile();
-        showMsg($("avatar-msg"), "프로필 이미지가 변경되었습니다.", true);
-      } catch {
-        profile.avatar = previous;
-        showMsg($("avatar-msg"), "저장 공간이 부족해 이미지를 저장하지 못했습니다.", false);
-      }
-    });
-
-    $("avatar-cancel").addEventListener("click", () => {
-      setAvatarPending(null);
-      renderProfile();
-      clearMsg($("avatar-msg"));
-    });
-
-    // ---------- 소개 변경 ----------
-    function setBioEditing(editing) {
-      $("bio-form").hidden = !editing;
-      $("bio-text").hidden = editing;
-      $("bio-edit").hidden = editing;
-      if (editing) {
-        $("bio-input").value = profile.bio;
-        $("bio-count").textContent = profile.bio.length;
-        $("bio-input").focus();
-      }
-    }
-
-    $("bio-edit").addEventListener("click", () => {
-      clearMsg($("bio-msg"));
-      setBioEditing(true);
-    });
-    $("bio-cancel").addEventListener("click", () => setBioEditing(false));
-    $("bio-input").addEventListener("input", () => {
-      $("bio-count").textContent = $("bio-input").value.length;
-    });
-
-    $("bio-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const bio = $("bio-input").value.trim();
-      if (bio.length > BIO_MAX) {
-        return showMsg($("bio-msg"), `소개는 ${BIO_MAX}자 이하로 입력하세요.`, false);
-      }
-      profile.bio = bio;
-      saveProfile();
-      setBioEditing(false);
-      renderProfile();
-      showMsg($("bio-msg"), "소개가 변경되었습니다.", true);
-    });
-
-    // ---------- 비밀번호 변경 ----------
-    $("pw-confirm").addEventListener("input", () => {
-      const confirm = $("pw-confirm").value;
-      if (confirm && confirm !== $("pw-new").value) {
-        showMsg($("pw-msg"), "새 비밀번호가 일치하지 않습니다.", false);
-      } else {
-        clearMsg($("pw-msg"));
-      }
-    });
-
-    $("pw-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msg = $("pw-msg");
-      const current = $("pw-current").value;
-      const next = $("pw-new").value;
-      const confirm = $("pw-confirm").value;
-
-      if ((await hash(current)) !== localStorage.getItem(KEYS.pw)) {
-        return showMsg(msg, "현재 비밀번호가 올바르지 않습니다.", false);
-      }
-      if (!PW_RULE.test(next)) {
-        return showMsg(msg, "새 비밀번호는 8자 이상이며 영문과 숫자를 모두 포함해야 합니다.", false);
-      }
-      if (next === current) {
-        return showMsg(msg, "현재 비밀번호와 다른 비밀번호를 입력하세요.", false);
-      }
-      if (next !== confirm) {
-        return showMsg(msg, "새 비밀번호가 일치하지 않습니다.", false);
-      }
-      localStorage.setItem(KEYS.pw, await hash(next));
-      e.target.reset();
-      showMsg(msg, "비밀번호가 변경되었습니다.", true);
-    });
-
-    // ---------- 로그아웃 ----------
-    $("logout").addEventListener("click", () => {
-      localStorage.removeItem(KEYS.session);
-      setAvatarPending(null);
-      setBioEditing(false);
-      $("pw-form").reset();
-      ["avatar-msg", "bio-msg", "pw-msg"].forEach((id) => clearMsg($(id)));
-      render();
-      showMsg($("login-msg"), "로그아웃되었습니다.", true);
-    });
-
-    // ---------- 시작 ----------
-    (async () => {
-      if (!localStorage.getItem(KEYS.pw)) {
-        localStorage.setItem(KEYS.pw, await hash(DEFAULT_PW));
-      }
-      render();
-    })();
-  </script>
+  <script src="common.js"></script>
+  <script src="profile.js"></script>
 </body>
 </html>
