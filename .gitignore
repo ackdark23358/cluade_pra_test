@@ -16,3 +16,8 @@ Thumbs.db
 node_modules/
 data/
 uploads/
+
+# 병렬 이슈 처리 (scripts/run-parallel.sh)
+.parallel/
+.progress.md
+.parallel-tmp/
