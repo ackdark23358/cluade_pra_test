@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>회원가입</title>
   <link rel="stylesheet" href="auth.css">
+  <style>html.auth-checking .card { visibility: hidden; }</style>
+  <!-- 로그인 상태 확인이 끝날 때까지 폼을 숨긴다 (JS가 꺼져 있으면 숨기지 않음) -->
+  <script>document.documentElement.classList.add("auth-checking");</script>
 </head>
 <body>
   <main class="card">
@@ -27,6 +30,19 @@
 
   <script src="common.js"></script>
   <script>
+    // 이미 로그인했으면 프로필로 보낸다. 401이나 네트워크 오류 등 다른 실패면 폼을 보여 준다.
+    (async () => {
+      const showForm = () => document.documentElement.classList.remove("auth-checking");
+      const timer = setTimeout(showForm, 3000); // 응답이 늦어도 폼을 계속 숨기지 않는다
+      try {
+        await requestJson("GET", "/api/me");
+        location.replace("profile.html");
+      } catch {
+        clearTimeout(timer);
+        showForm();
+      }
+    })();
+
     const PW_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
     const form = document.getElementById("signup-form");
     const msg = document.getElementById("msg");
