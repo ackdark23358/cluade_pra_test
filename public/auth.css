@@ -1,0 +1,52 @@
+/* profile.html의 카드 레이아웃과 같은 스타일 */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  background: #f4f6f8;
+  color: #1f2328;
+}
+.card {
+  width: min(420px, 100%);
+  padding: 32px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+h1 { margin: 0 0 8px; font-size: 1.5rem; }
+p { margin: 0 0 16px; color: #59636e; }
+form { display: flex; flex-direction: column; gap: 8px; }
+label { font-size: 0.9rem; font-weight: 600; margin-top: 4px; }
+input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+button {
+  margin-top: 8px;
+  padding: 8px 18px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #1d76db;
+  color: #fff;
+}
+button:hover:not(:disabled) { opacity: 0.85; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.msg { min-height: 1.4em; margin-top: 8px; font-size: 0.9rem; }
+.msg.ok { color: #0e8a16; }
+.msg.err { color: #b60205; }
+.links { margin: 16px 0 0; font-size: 0.9rem; }
+.links a { color: #1d76db; }
+@media (max-width: 420px) {
+  .card { padding: 24px; }
+}

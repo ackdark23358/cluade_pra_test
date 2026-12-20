@@ -4,15 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo name is spelled `cluade`, not `claude`). It currently holds a single static test page, `index.html`, with inline CSS and JavaScript: a counter (+ / − / reset) and a name greeting form. There is no build step, package manager, linter or test suite.
+Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo name is spelled `cluade`, not `claude`). A profile feature (signup/login, profile view and edit, avatar, password change, logout) is being built issue by issue; follow `.claude/commands/solve-issue.md` (`/solve-issue <number>`).
 
-## Running
+## Stack (decided in issue #9)
 
-Open the page in the default browser. From the Bash tool or a `!` command, use forward slashes, because Bash strips backslashes from Windows paths:
+- Node 24 + Express 5, SQLite via the built-in `node:sqlite` (experimental; the npm scripts hide its warning)
+- Server-side sessions in the `sessions` table with an `HttpOnly` `sid` cookie; passwords hashed with bcryptjs
+- Tests: `node:test` + supertest. Lint: ESLint flat config (`eslint.config.js`)
+
+## Layout
+
+- `server/app.js` - `createApp({ db, bcryptRounds, rateLimitMax })`; register new authenticated APIs here with the `requireAuth` middleware it builds
+- `server/auth.js` - `/api/signup`, `/api/login`, `requireAuth`, `publicUser` (never return `password_hash`)
+- `server/sessions.js` - session store: `create`, `getUserId`, `destroy` (logout, #8), `destroyOthers` (password change, #6)
+- `server/db.js` - schema (`users`, `sessions`)
+- `public/` - the only folder served as static files: `index.html` (counter test page), `profile.html` (still a `localStorage` demo until #1), `login.html`, `signup.html`
+- `test/` - API tests use an in-memory DB (`openDb(":memory:")`)
+- `docs/api.md` - API documentation; update it when an API changes
+
+## Commands
 
 ```
-start index.html
-start C:/cluade_pra_test/index.html
+npm install
+npm start        # http://localhost:3000, DB at data/app.db (PORT, DB_FILE env vars override)
+npm test
+npm run lint
 ```
 
 ## GitHub labels
