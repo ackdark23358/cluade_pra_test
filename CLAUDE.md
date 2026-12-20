@@ -14,8 +14,8 @@ Practice repository (`ackdark23358/cluade_pra_test` on GitHub; note the repo nam
 
 ## Layout
 
-- `server/app.js` - `createApp({ db, bcryptRounds, rateLimitMax })`; register new authenticated APIs here with the `requireAuth` middleware it builds
-- `server/auth.js` - `/api/signup`, `/api/login`, `requireAuth`, `publicUser` (never return `password_hash`)
+- `server/app.js` - `createApp({ db, bcryptRounds, rateLimitMax })`; register new authenticated APIs here with the `requireAuth` middleware it builds. `/api/` responses and HTML pages are sent with `Cache-Control: no-store` so the profile is not shown from cache after logout
+- `server/auth.js` - `/api/signup`, `/api/login`, `/api/logout`, `requireAuth`, `publicUser` (never return `password_hash`)
 - `server/profile.js` - `GET /api/me`, `PATCH /api/me` (bio only)
 - `server/avatar.js` - `POST /api/me/avatar` (multer in memory, type checked by magic bytes, 5MB) and `/uploads/` static serving
 - `server/password.js` - `PUT /api/me/password`; wrong current password is 401 with `code: "WRONG_PASSWORD"` (a 401 without `code` means the session ended)
